@@ -1,0 +1,82 @@
+import SwiftUI
+import AuthenticationServices
+
+/// Login screen with Spotify OAuth button.
+struct LoginView: View {
+    @Environment(AuthViewModel.self) private var authViewModel
+
+    var body: some View {
+        VStack(spacing: AppTheme.paddingLarge) {
+            Spacer()
+
+            // App branding
+            VStack(spacing: 12) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 72))
+                    .foregroundStyle(AppTheme.spotifyGreen)
+
+                Text("Songs of Scripture")
+                    .font(.largeTitle.bold())
+
+                Text("Discover music inspired by the Bible")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            // Login button
+            if authViewModel.isLoading {
+                ProgressView("Signing in...")
+            } else {
+                Button(action: startLogin) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "music.note")
+                        Text("Continue with Spotify")
+                            .fontWeight(.semibold)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(AppTheme.spotifyGreen)
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+                }
+                .accessibilityLabel("Sign in with your Spotify account")
+            }
+
+            if let error = authViewModel.error {
+                Text(error.localizedDescription)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+            }
+
+            // Disclaimer
+            Text("We'll connect to your Spotify account to help you discover and save songs.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+
+            Spacer()
+                .frame(height: AppTheme.paddingLarge)
+        }
+        .padding(.horizontal, AppTheme.paddingLarge)
+    }
+
+    private func startLogin() {
+        guard let url = authViewModel.startSpotifyLogin() else { return }
+
+        let session = ASWebAuthenticationSession(
+            url: url,
+            callback: .customScheme("songsofscripture")
+        ) { callbackURL, error in
+            if let callbackURL {
+                Task { @MainActor in
+                    await authViewModel.handleSpotifyCallback(url: callbackURL)
+                }
+            }
+        }
+        session.prefersEphemeralWebBrowserSession = false
+        session.start()
+    }
+}

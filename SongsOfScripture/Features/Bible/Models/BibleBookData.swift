@@ -1,0 +1,81 @@
+import Foundation
+
+/// Static Bible book data — avoids a network call for canonical book list.
+/// Chapter IDs are computed deterministically: bookId * 1000 + chapterNumber.
+enum BibleBookData {
+    static func chapterId(bookId: Int, chapter: Int) -> Int {
+        bookId * 1000 + chapter
+    }
+
+    static let allBooks: [BibleBook] = [
+        // Old Testament
+        BibleBook(id: 1, name: "Genesis", abbreviation: "Gen", testament: .oldTestament, bookOrder: 1, chapterCount: 50),
+        BibleBook(id: 2, name: "Exodus", abbreviation: "Exod", testament: .oldTestament, bookOrder: 2, chapterCount: 40),
+        BibleBook(id: 3, name: "Leviticus", abbreviation: "Lev", testament: .oldTestament, bookOrder: 3, chapterCount: 27),
+        BibleBook(id: 4, name: "Numbers", abbreviation: "Num", testament: .oldTestament, bookOrder: 4, chapterCount: 36),
+        BibleBook(id: 5, name: "Deuteronomy", abbreviation: "Deut", testament: .oldTestament, bookOrder: 5, chapterCount: 34),
+        BibleBook(id: 6, name: "Joshua", abbreviation: "Josh", testament: .oldTestament, bookOrder: 6, chapterCount: 24),
+        BibleBook(id: 7, name: "Judges", abbreviation: "Judg", testament: .oldTestament, bookOrder: 7, chapterCount: 21),
+        BibleBook(id: 8, name: "Ruth", abbreviation: "Ruth", testament: .oldTestament, bookOrder: 8, chapterCount: 4),
+        BibleBook(id: 9, name: "1 Samuel", abbreviation: "1Sam", testament: .oldTestament, bookOrder: 9, chapterCount: 31),
+        BibleBook(id: 10, name: "2 Samuel", abbreviation: "2Sam", testament: .oldTestament, bookOrder: 10, chapterCount: 24),
+        BibleBook(id: 11, name: "1 Kings", abbreviation: "1Kgs", testament: .oldTestament, bookOrder: 11, chapterCount: 22),
+        BibleBook(id: 12, name: "2 Kings", abbreviation: "2Kgs", testament: .oldTestament, bookOrder: 12, chapterCount: 25),
+        BibleBook(id: 13, name: "1 Chronicles", abbreviation: "1Chr", testament: .oldTestament, bookOrder: 13, chapterCount: 29),
+        BibleBook(id: 14, name: "2 Chronicles", abbreviation: "2Chr", testament: .oldTestament, bookOrder: 14, chapterCount: 36),
+        BibleBook(id: 15, name: "Ezra", abbreviation: "Ezra", testament: .oldTestament, bookOrder: 15, chapterCount: 10),
+        BibleBook(id: 16, name: "Nehemiah", abbreviation: "Neh", testament: .oldTestament, bookOrder: 16, chapterCount: 13),
+        BibleBook(id: 17, name: "Esther", abbreviation: "Esth", testament: .oldTestament, bookOrder: 17, chapterCount: 10),
+        BibleBook(id: 18, name: "Job", abbreviation: "Job", testament: .oldTestament, bookOrder: 18, chapterCount: 42),
+        BibleBook(id: 19, name: "Psalms", abbreviation: "Ps", testament: .oldTestament, bookOrder: 19, chapterCount: 150),
+        BibleBook(id: 20, name: "Proverbs", abbreviation: "Prov", testament: .oldTestament, bookOrder: 20, chapterCount: 31),
+        BibleBook(id: 21, name: "Ecclesiastes", abbreviation: "Eccl", testament: .oldTestament, bookOrder: 21, chapterCount: 12),
+        BibleBook(id: 22, name: "Song of Solomon", abbreviation: "Song", testament: .oldTestament, bookOrder: 22, chapterCount: 8),
+        BibleBook(id: 23, name: "Isaiah", abbreviation: "Isa", testament: .oldTestament, bookOrder: 23, chapterCount: 66),
+        BibleBook(id: 24, name: "Jeremiah", abbreviation: "Jer", testament: .oldTestament, bookOrder: 24, chapterCount: 52),
+        BibleBook(id: 25, name: "Lamentations", abbreviation: "Lam", testament: .oldTestament, bookOrder: 25, chapterCount: 5),
+        BibleBook(id: 26, name: "Ezekiel", abbreviation: "Ezek", testament: .oldTestament, bookOrder: 26, chapterCount: 48),
+        BibleBook(id: 27, name: "Daniel", abbreviation: "Dan", testament: .oldTestament, bookOrder: 27, chapterCount: 12),
+        BibleBook(id: 28, name: "Hosea", abbreviation: "Hos", testament: .oldTestament, bookOrder: 28, chapterCount: 14),
+        BibleBook(id: 29, name: "Joel", abbreviation: "Joel", testament: .oldTestament, bookOrder: 29, chapterCount: 3),
+        BibleBook(id: 30, name: "Amos", abbreviation: "Amos", testament: .oldTestament, bookOrder: 30, chapterCount: 9),
+        BibleBook(id: 31, name: "Obadiah", abbreviation: "Obad", testament: .oldTestament, bookOrder: 31, chapterCount: 1),
+        BibleBook(id: 32, name: "Jonah", abbreviation: "Jonah", testament: .oldTestament, bookOrder: 32, chapterCount: 4),
+        BibleBook(id: 33, name: "Micah", abbreviation: "Mic", testament: .oldTestament, bookOrder: 33, chapterCount: 7),
+        BibleBook(id: 34, name: "Nahum", abbreviation: "Nah", testament: .oldTestament, bookOrder: 34, chapterCount: 3),
+        BibleBook(id: 35, name: "Habakkuk", abbreviation: "Hab", testament: .oldTestament, bookOrder: 35, chapterCount: 3),
+        BibleBook(id: 36, name: "Zephaniah", abbreviation: "Zeph", testament: .oldTestament, bookOrder: 36, chapterCount: 3),
+        BibleBook(id: 37, name: "Haggai", abbreviation: "Hag", testament: .oldTestament, bookOrder: 37, chapterCount: 2),
+        BibleBook(id: 38, name: "Zechariah", abbreviation: "Zech", testament: .oldTestament, bookOrder: 38, chapterCount: 14),
+        BibleBook(id: 39, name: "Malachi", abbreviation: "Mal", testament: .oldTestament, bookOrder: 39, chapterCount: 4),
+
+        // New Testament
+        BibleBook(id: 40, name: "Matthew", abbreviation: "Matt", testament: .newTestament, bookOrder: 40, chapterCount: 28),
+        BibleBook(id: 41, name: "Mark", abbreviation: "Mark", testament: .newTestament, bookOrder: 41, chapterCount: 16),
+        BibleBook(id: 42, name: "Luke", abbreviation: "Luke", testament: .newTestament, bookOrder: 42, chapterCount: 24),
+        BibleBook(id: 43, name: "John", abbreviation: "John", testament: .newTestament, bookOrder: 43, chapterCount: 21),
+        BibleBook(id: 44, name: "Acts", abbreviation: "Acts", testament: .newTestament, bookOrder: 44, chapterCount: 28),
+        BibleBook(id: 45, name: "Romans", abbreviation: "Rom", testament: .newTestament, bookOrder: 45, chapterCount: 16),
+        BibleBook(id: 46, name: "1 Corinthians", abbreviation: "1Cor", testament: .newTestament, bookOrder: 46, chapterCount: 16),
+        BibleBook(id: 47, name: "2 Corinthians", abbreviation: "2Cor", testament: .newTestament, bookOrder: 47, chapterCount: 13),
+        BibleBook(id: 48, name: "Galatians", abbreviation: "Gal", testament: .newTestament, bookOrder: 48, chapterCount: 6),
+        BibleBook(id: 49, name: "Ephesians", abbreviation: "Eph", testament: .newTestament, bookOrder: 49, chapterCount: 6),
+        BibleBook(id: 50, name: "Philippians", abbreviation: "Phil", testament: .newTestament, bookOrder: 50, chapterCount: 4),
+        BibleBook(id: 51, name: "Colossians", abbreviation: "Col", testament: .newTestament, bookOrder: 51, chapterCount: 4),
+        BibleBook(id: 52, name: "1 Thessalonians", abbreviation: "1Thess", testament: .newTestament, bookOrder: 52, chapterCount: 5),
+        BibleBook(id: 53, name: "2 Thessalonians", abbreviation: "2Thess", testament: .newTestament, bookOrder: 53, chapterCount: 3),
+        BibleBook(id: 54, name: "1 Timothy", abbreviation: "1Tim", testament: .newTestament, bookOrder: 54, chapterCount: 6),
+        BibleBook(id: 55, name: "2 Timothy", abbreviation: "2Tim", testament: .newTestament, bookOrder: 55, chapterCount: 4),
+        BibleBook(id: 56, name: "Titus", abbreviation: "Titus", testament: .newTestament, bookOrder: 56, chapterCount: 3),
+        BibleBook(id: 57, name: "Philemon", abbreviation: "Phlm", testament: .newTestament, bookOrder: 57, chapterCount: 1),
+        BibleBook(id: 58, name: "Hebrews", abbreviation: "Heb", testament: .newTestament, bookOrder: 58, chapterCount: 13),
+        BibleBook(id: 59, name: "James", abbreviation: "Jas", testament: .newTestament, bookOrder: 59, chapterCount: 5),
+        BibleBook(id: 60, name: "1 Peter", abbreviation: "1Pet", testament: .newTestament, bookOrder: 60, chapterCount: 5),
+        BibleBook(id: 61, name: "2 Peter", abbreviation: "2Pet", testament: .newTestament, bookOrder: 61, chapterCount: 3),
+        BibleBook(id: 62, name: "1 John", abbreviation: "1John", testament: .newTestament, bookOrder: 62, chapterCount: 5),
+        BibleBook(id: 63, name: "2 John", abbreviation: "2John", testament: .newTestament, bookOrder: 63, chapterCount: 1),
+        BibleBook(id: 64, name: "3 John", abbreviation: "3John", testament: .newTestament, bookOrder: 64, chapterCount: 1),
+        BibleBook(id: 65, name: "Jude", abbreviation: "Jude", testament: .newTestament, bookOrder: 65, chapterCount: 1),
+        BibleBook(id: 66, name: "Revelation", abbreviation: "Rev", testament: .newTestament, bookOrder: 66, chapterCount: 22),
+    ]
+}

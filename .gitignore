@@ -28,6 +28,10 @@ Pods/
 .env
 .env.local
 supabase/.temp/
+Supabase/supabase/.temp/
+
+# Secrets
+Secrets.xcconfig
 
 # OS files
 .DS_Store

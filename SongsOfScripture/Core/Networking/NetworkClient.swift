@@ -48,6 +48,10 @@ actor NetworkClient {
         do {
             return try decoder.decode(T.self, from: data)
         } catch {
+            #if DEBUG
+            print("[NetworkClient] Decode failed for \(T.self). Raw JSON: \(String(data: data, encoding: .utf8) ?? "nil")")
+            print("[NetworkClient] Decode error: \(error)")
+            #endif
             throw APIError.decodingFailed(error)
         }
     }

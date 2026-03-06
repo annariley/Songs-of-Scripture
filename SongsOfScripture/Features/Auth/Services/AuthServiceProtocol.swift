@@ -2,10 +2,10 @@ import Foundation
 
 // MARK: - Configuration
 
-/// App-wide configuration. In production, these would come from a .xcconfig or environment.
+/// App-wide configuration. Copy Secrets.xcconfig.example to Secrets.xcconfig and fill in your values.
 enum AppConfig {
-    static let supabaseURL = "https://YOUR_PROJECT.supabase.co"
-    static let supabaseAnonKey = "YOUR_ANON_KEY"
+    static let supabaseURL = "YOUR_SUPABASE_URL"
+    static let supabaseAnonKey = "YOUR_SUPABASE_ANON_KEY"
 
     static let spotifyClientId = "YOUR_SPOTIFY_CLIENT_ID"
     static let spotifyRedirectURI = "songsofscripture://spotify-callback"

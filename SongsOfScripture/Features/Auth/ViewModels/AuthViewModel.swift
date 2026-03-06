@@ -87,7 +87,9 @@ final class AuthViewModel {
 
             // Store tokens in Keychain
             try keychainService.saveString(tokenResponse.supabaseAccessToken, for: KeychainKeys.supabaseAccessToken)
-            try keychainService.saveString(tokenResponse.supabaseRefreshToken, for: KeychainKeys.supabaseRefreshToken)
+            if let refreshToken = tokenResponse.supabaseRefreshToken {
+                try keychainService.saveString(refreshToken, for: KeychainKeys.supabaseRefreshToken)
+            }
             try keychainService.saveString(tokenResponse.spotifyAccessToken, for: KeychainKeys.spotifyAccessToken)
 
             let expiry = Date().addingTimeInterval(TimeInterval(tokenResponse.spotifyExpiresIn))
@@ -96,8 +98,20 @@ final class AuthViewModel {
             // Fetch user profile
             currentUser = try await supabaseService.getCurrentUser()
             isAuthenticated = true
+        } catch let apiError as APIError {
+            switch apiError {
+            case .httpError(let statusCode, let data):
+                let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? "no body"
+                print("[Auth] Server returned \(statusCode): \(body)")
+                self.error = .auth("Sign-in failed (\(statusCode)): \(body)")
+            case .decodingFailed(let decodingError):
+                print("[Auth] Decoding failed: \(decodingError)")
+                self.error = .auth("Sign-in failed (decode): \(decodingError)")
+            default:
+                self.error = .auth("Sign-in failed: \(apiError)")
+            }
         } catch {
-            self.error = .auth("Sign-in failed: \(error.localizedDescription)")
+            self.error = .auth("Sign-in failed: \(error)")
         }
     }
 

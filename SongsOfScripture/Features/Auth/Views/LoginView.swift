@@ -1,11 +1,23 @@
 import SwiftUI
 import AuthenticationServices
 
+/// Provides the presentation anchor for ASWebAuthenticationSession.
+final class WebAuthContextProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let window = scene.windows.first else {
+            return ASPresentationAnchor()
+        }
+        return window
+    }
+}
+
 /// Login screen with Spotify OAuth button.
 @MainActor
 struct LoginView: View {
     @Environment(AuthViewModel.self) private var authViewModel
     @State private var webAuthSession: ASWebAuthenticationSession?
+    private let contextProvider = WebAuthContextProvider()
 
     var body: some View {
         VStack(spacing: AppTheme.paddingLarge) {
@@ -51,6 +63,7 @@ struct LoginView: View {
                     .font(.caption)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
             }
 
             // Disclaimer
@@ -92,6 +105,7 @@ struct LoginView: View {
             }
         }
         session.prefersEphemeralWebBrowserSession = false
+        session.presentationContextProvider = contextProvider
 
         // Keep a strong reference so the session isn't deallocated
         self.webAuthSession = session

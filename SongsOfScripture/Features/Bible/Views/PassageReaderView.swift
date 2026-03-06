@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Full chapter passage reader with linked songs and recommendations.
+@MainActor
 struct PassageReaderView: View {
     let chapterId: Int
     let bookName: String

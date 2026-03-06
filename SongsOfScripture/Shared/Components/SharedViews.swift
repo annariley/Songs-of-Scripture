@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Reusable loading indicator.
+@MainActor
 struct LoadingView: View {
     var message: String = "Loading..."
 
@@ -16,6 +17,7 @@ struct LoadingView: View {
 }
 
 /// Reusable error view with retry button.
+@MainActor
 struct ErrorView: View {
     let error: AppError
     let retryAction: (() -> Void)?

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Grid of chapter numbers for a selected book.
+@MainActor
 struct ChapterListView: View {
     let bookId: Int
     let bookName: String

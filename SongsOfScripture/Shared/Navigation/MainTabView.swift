@@ -1,25 +1,30 @@
 import SwiftUI
 
+@MainActor
 struct MainTabView: View {
     var body: some View {
         TabView {
-            Tab("Read", systemImage: "book.fill") {
-                BookListView()
-            }
+            BookListView()
+                .tabItem {
+                    Label("Read", systemImage: "book.fill")
+                }
 
-            Tab("Discover", systemImage: "music.note.list") {
-                SongDiscoveryView()
-            }
+            SongDiscoveryView()
+                .tabItem {
+                    Label("Discover", systemImage: "music.note.list")
+                }
 
-            Tab("Profile", systemImage: "person.fill") {
-                ProfileView()
-            }
+            ProfileView()
+                .tabItem {
+                    Label("Profile", systemImage: "person.fill")
+                }
         }
         .tint(AppTheme.accentColor)
     }
 }
 
 /// Placeholder for song discovery tab
+@MainActor
 struct SongDiscoveryView: View {
     var body: some View {
         NavigationStack {

@@ -2,6 +2,7 @@ import SwiftUI
 import AuthenticationServices
 
 /// Login screen with Spotify OAuth button.
+@MainActor
 struct LoginView: View {
     @Environment(AuthViewModel.self) private var authViewModel
 
@@ -68,7 +69,7 @@ struct LoginView: View {
 
         let session = ASWebAuthenticationSession(
             url: url,
-            callback: .customScheme("songsofscripture")
+            callbackURLScheme: "songsofscripture"
         ) { callbackURL, error in
             if let callbackURL {
                 Task { @MainActor in

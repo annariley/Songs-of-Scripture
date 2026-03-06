@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// User profile screen showing account info and sign-out.
+@MainActor
 struct ProfileView: View {
     @Environment(AuthViewModel.self) private var authViewModel
 

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Reusable card displaying a song with album art, title, artist, and Spotify save button.
+@MainActor
 struct SongCardView: View {
     let song: Song
 

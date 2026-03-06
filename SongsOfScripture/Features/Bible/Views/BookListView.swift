@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Browse Bible books grouped by testament.
+@MainActor
 struct BookListView: View {
     @State private var viewModel: BookListViewModel
 

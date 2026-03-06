@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Spotify song search and link to passage.
+@MainActor
 struct SongSearchView: View {
     @State private var viewModel: SongSearchViewModel
     @Environment(\.dismiss) private var dismiss

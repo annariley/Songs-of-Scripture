@@ -56,22 +56,13 @@ final class DependencyContainer {
         )
     }
 
+    #if DEBUG
     /// Creates a container with injected mocks for testing.
-    static func forTesting(
-        keychainService: KeychainServiceProtocol? = nil,
-        supabaseService: SupabaseServiceProtocol? = nil,
-        spotifyService: SpotifyServiceProtocol? = nil,
-        bibleService: BibleServiceProtocol? = nil,
-        songService: SongServiceProtocol? = nil,
-        recommendationService: RecommendationServiceProtocol? = nil
-    ) -> DependencyContainer {
-        let container = DependencyContainer()
-        container.keychainService = keychainService ?? MockKeychainService()
-        container.supabaseService = supabaseService ?? MockSupabaseService()
-        container.spotifyService = spotifyService ?? MockSpotifyService()
-        container.bibleService = bibleService ?? MockBibleService()
-        container.songService = songService ?? MockSongService()
-        container.recommendationService = recommendationService ?? MockRecommendationService()
-        return container
+    /// Import SongsOfScriptureTests Mocks.swift to use this.
+    static func forTesting() -> DependencyContainer {
+        // Mocks are defined in the test target.
+        // This method is overridden in tests.
+        return DependencyContainer()
     }
+    #endif
 }

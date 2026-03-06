@@ -5,6 +5,7 @@ import AuthenticationServices
 @MainActor
 struct LoginView: View {
     @Environment(AuthViewModel.self) private var authViewModel
+    @State private var webAuthSession: ASWebAuthenticationSession?
 
     var body: some View {
         VStack(spacing: AppTheme.paddingLarge) {
@@ -65,12 +66,25 @@ struct LoginView: View {
     }
 
     private func startLogin() {
-        guard let url = authViewModel.startSpotifyLogin() else { return }
+        guard let url = authViewModel.startSpotifyLogin() else {
+            authViewModel.error = .auth("Failed to build Spotify login URL. Check your Client ID.")
+            return
+        }
 
         let session = ASWebAuthenticationSession(
             url: url,
             callbackURLScheme: "songsofscripture"
         ) { callbackURL, error in
+            if let error {
+                if (error as NSError).code == ASWebAuthenticationSessionError.canceledLogin.rawValue {
+                    // User dismissed — not an error
+                    return
+                }
+                Task { @MainActor in
+                    authViewModel.error = .auth("Login failed: \(error.localizedDescription)")
+                }
+                return
+            }
             if let callbackURL {
                 Task { @MainActor in
                     await authViewModel.handleSpotifyCallback(url: callbackURL)
@@ -78,6 +92,12 @@ struct LoginView: View {
             }
         }
         session.prefersEphemeralWebBrowserSession = false
-        session.start()
+
+        // Keep a strong reference so the session isn't deallocated
+        self.webAuthSession = session
+
+        if !session.start() {
+            authViewModel.error = .auth("Could not start authentication session.")
+        }
     }
 }

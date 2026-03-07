@@ -98,20 +98,114 @@ final class AuthViewModel {
             // Fetch user profile
             currentUser = try await supabaseService.getCurrentUser()
             isAuthenticated = true
-        } catch let apiError as APIError {
+        } catch {
+            self.error = .auth(Self.userFriendlyMessage(from: error))
+        }
+    }
+
+    // MARK: - Error Mapping
+
+    /// Maps raw API/network errors into clear, actionable messages for the user.
+    private static func userFriendlyMessage(from error: Error) -> String {
+        // Network-level errors (no internet, DNS, timeout)
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .notConnectedToInternet:
+                return "No internet connection. Please check your Wi-Fi or cellular data and try again."
+            case .cannotFindHost, .dnsLookupFailed:
+                return "Unable to reach the server. Please check your internet connection and try again."
+            case .timedOut:
+                return "The request timed out. Please check your connection and try again."
+            case .secureConnectionFailed:
+                return "Secure connection failed. Please make sure your network is not blocking HTTPS traffic."
+            case .cancelled:
+                return "Sign-in was cancelled."
+            default:
+                return "A network error occurred. Please check your connection and try again."
+            }
+        }
+
+        // API errors from our backend
+        if let apiError = error as? APIError {
             switch apiError {
             case .httpError(let statusCode, let data):
-                let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? "no body"
-                print("[Auth] Server returned \(statusCode): \(body)")
-                self.error = .auth("Sign-in failed (\(statusCode)): \(body)")
-            case .decodingFailed(let decodingError):
-                print("[Auth] Decoding failed: \(decodingError)")
-                self.error = .auth("Sign-in failed (decode): \(decodingError)")
+                return mapServerError(statusCode: statusCode, data: data)
+            case .decodingFailed:
+                return "Something went wrong reading the server response. Please try again, or update the app if the issue persists."
+            case .unauthorized:
+                return "Your session has expired. Please sign in again."
             default:
-                self.error = .auth("Sign-in failed: \(apiError)")
+                return "Something went wrong. Please try again."
             }
-        } catch {
-            self.error = .auth("Sign-in failed: \(error)")
+        }
+
+        // ASWebAuthenticationSession errors
+        let nsError = error as NSError
+        if nsError.domain == ASWebAuthenticationSessionErrorDomain {
+            switch nsError.code {
+            case 1: // canceledLogin
+                return "Sign-in was cancelled."
+            case 2: // presentationContextNotProvided / presentationContextInvalid
+                return "Unable to show the sign-in page. Please try again."
+            default:
+                return "The sign-in window encountered a problem. Please try again."
+            }
+        }
+
+        return "Something went wrong. Please try again."
+    }
+
+    /// Parses the JSON error body from our Edge Function and returns a user-friendly message.
+    private static func mapServerError(statusCode: Int, data: Data?) -> String {
+        // Try to parse the structured error from our Edge Function
+        var serverError: String?
+        var serverDetails: String?
+        var spotifyStatus: Int?
+
+        if let data,
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            serverError = json["error"] as? String
+            serverDetails = json["details"] as? String
+            spotifyStatus = json["status"] as? Int
+        }
+
+        // Match known error patterns to friendly messages
+        switch (statusCode, serverError, spotifyStatus) {
+
+        // Spotify profile access denied (user not on allowlist)
+        case (_, "Failed to fetch Spotify profile", 403):
+            return "Your Spotify account isn't authorized for this app yet. Ask the app developer to add your Spotify email in the Spotify Developer Dashboard under User Management."
+
+        // Spotify profile fetch failed for other reasons
+        case (_, "Failed to fetch Spotify profile", _):
+            return "Couldn't retrieve your Spotify profile. Please make sure your Spotify account is active and try again."
+
+        // Token exchange failed (expired/invalid auth code)
+        case (401, "Token exchange failed", _):
+            return "The sign-in session expired. Please try signing in again."
+
+        // User creation/session issues
+        case (500, "Failed to create user", _):
+            if serverDetails?.contains("already been registered") == true {
+                return "An account with this email already exists. Please try signing in again — this usually resolves itself."
+            }
+            return "Couldn't create your account. Please try again later."
+
+        case (500, "Failed to create session", _):
+            return "Signed in to Spotify successfully, but couldn't start your app session. Please try again."
+
+        // Generic HTTP status codes
+        case (401, _, _):
+            return "Your session has expired. Please sign in again."
+        case (403, _, _):
+            return "Access denied. You may not have permission to use this feature."
+        case (429, _, _):
+            return "Too many requests. Please wait a moment and try again."
+        case (500...599, _, _):
+            return "The server is having trouble right now. Please try again in a few minutes."
+
+        default:
+            return "Sign-in failed. Please try again."
         }
     }
 

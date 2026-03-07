@@ -19,6 +19,7 @@ serve(async (req) => {
     }
 
     // Step 1: Exchange authorization code for Spotify tokens
+    // Using PKCE flow: code_verifier replaces client_secret
     const tokenResponse = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -27,7 +28,6 @@ serve(async (req) => {
         code,
         redirect_uri: SPOTIFY_REDIRECT_URI,
         client_id: SPOTIFY_CLIENT_ID,
-        client_secret: SPOTIFY_CLIENT_SECRET,
         code_verifier,
       }),
     });
@@ -48,8 +48,13 @@ serve(async (req) => {
     });
 
     if (!profileResponse.ok) {
+      const profileError = await profileResponse.text();
       return new Response(
-        JSON.stringify({ error: "Failed to fetch Spotify profile" }),
+        JSON.stringify({
+          error: "Failed to fetch Spotify profile",
+          status: profileResponse.status,
+          details: profileError,
+        }),
         { status: 500, headers: { "Content-Type": "application/json" } }
       );
     }

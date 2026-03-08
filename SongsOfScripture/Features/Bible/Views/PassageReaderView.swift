@@ -8,6 +8,10 @@ struct PassageReaderView: View {
     let chapterNumber: Int
 
     @State private var viewModel: PassageReaderViewModel
+    @Environment(AuthViewModel.self) private var authViewModel
+
+    @State private var showingSongSearch = false
+    @State private var showingFindSongs = false
 
     init(chapterId: Int, bookName: String, chapterNumber: Int) {
         self.chapterId = chapterId
@@ -33,6 +37,10 @@ struct PassageReaderView: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                 } else if let passage = viewModel.passage {
                     passageContent(passage)
+
+                    // Song action buttons
+                    songActionButtons
+
                     songsSection
                     recommendationsSection
                 }
@@ -44,25 +52,79 @@ struct PassageReaderView: View {
         .task {
             await viewModel.loadPassage()
         }
+        .sheet(isPresented: $showingSongSearch) {
+            SongSearchView(
+                chapterId: chapterId,
+                canLink: true
+            )
+        }
+        .sheet(isPresented: $showingFindSongs) {
+            SongSearchView(
+                chapterId: chapterId,
+                initialQuery: "\(bookName) \(chapterNumber) song",
+                canLink: authViewModel.isSpotifyConnected
+            )
+        }
+        .onChange(of: showingSongSearch) { _, isShowing in
+            if !isShowing { Task { await viewModel.reloadLinkedSongs() } }
+        }
+        .onChange(of: showingFindSongs) { _, isShowing in
+            if !isShowing { Task { await viewModel.reloadLinkedSongs() } }
+        }
     }
 
     // MARK: - Passage Text
 
     private func passageContent(_ passage: Passage) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             ForEach(passage.verses, id: \.verseNumber) { verse in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(verse.verseNumber)")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
+                        .font(AppTheme.smallCaptionFont.weight(.bold))
+                        .foregroundStyle(AppTheme.terracotta.opacity(0.7))
                         .frame(width: 24, alignment: .trailing)
 
                     Text(verse.text ?? "")
-                        .font(.body)
+                        .font(AppTheme.bodyFont)
+                        .lineSpacing(4)
                 }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Song Action Buttons
+
+    private var songActionButtons: some View {
+        HStack(spacing: 12) {
+            // Find Songs — available for all users
+            Button {
+                showingFindSongs = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "music.magnifyingglass")
+                    Text("Find Songs")
+                }
+                .font(AppTheme.captionFont.weight(.semibold))
+                .secondaryButtonStyle(color: AppTheme.lavender)
+            }
+            .accessibilityHint("Search Spotify for songs about \(bookName) \(chapterNumber)")
+
+            // Link a Song — Spotify users only
+            if authViewModel.isSpotifyConnected {
+                Button {
+                    showingSongSearch = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus.circle.fill")
+                        Text("Link a Song")
+                    }
+                    .font(AppTheme.captionFont.weight(.semibold))
+                    .secondaryButtonStyle(color: AppTheme.sage)
+                }
+                .accessibilityHint("Search and link a song to this passage")
+            }
+        }
     }
 
     // MARK: - Linked Songs
@@ -73,17 +135,13 @@ struct PassageReaderView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
                         Text("Community Songs")
-                            .font(.headline)
+                            .font(AppTheme.headlineFont)
                         Spacer()
                         Text("\(viewModel.linkedSongs.count)")
-                            .font(.caption)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 2)
-                            .background(Color(.tertiarySystemFill))
-                            .clipShape(Capsule())
+                            .tagStyle(color: AppTheme.lavender)
                     }
 
-                    ForEach(viewModel.linkedSongs) { link in
+                    ForEach(viewModel.linkedSongs, id: \.songId) { link in
                         if let song = link.song {
                             SongCardView(song: song)
                         }
@@ -100,7 +158,7 @@ struct PassageReaderView: View {
             if !viewModel.recommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Recommended Songs")
-                        .font(.headline)
+                        .font(AppTheme.headlineFont)
 
                     ForEach(viewModel.recommendations) { rec in
                         if let song = rec.song {
@@ -108,8 +166,8 @@ struct PassageReaderView: View {
                                 SongCardView(song: song)
                                 if let reasons = rec.matchReasons {
                                     Text(reasons.summary)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
+                                        .font(AppTheme.smallCaptionFont)
+                                        .foregroundStyle(AppTheme.secondaryText)
                                 }
                             }
                         }

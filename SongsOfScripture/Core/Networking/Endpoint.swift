@@ -42,6 +42,9 @@ struct Endpoint {
         request.httpMethod = method.rawValue
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.httpBody = body
+        #if DEBUG
+        print("[Endpoint] \(method.rawValue) \(url.absoluteString)")
+        #endif
         return request
     }
 }

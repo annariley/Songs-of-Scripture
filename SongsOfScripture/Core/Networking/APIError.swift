@@ -16,8 +16,12 @@ enum APIError: LocalizedError {
             return "The request URL was invalid."
         case .invalidResponse:
             return "The server returned an invalid response."
-        case .httpError(let statusCode, _):
-            return "Request failed with status code \(statusCode)."
+        case .httpError(let statusCode, let data):
+            let body = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+            if body.isEmpty {
+                return "Request failed with status code \(statusCode)."
+            }
+            return "Request failed (\(statusCode)): \(body)"
         case .decodingFailed(let error):
             return "Failed to decode response: \(error.localizedDescription)"
         case .unauthorized:

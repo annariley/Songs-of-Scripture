@@ -89,8 +89,8 @@ final class MockSongService: SongServiceProtocol {
     var mockSavedSongs: [Song] = []
 
     func fetchSongsForChapter(chapterId: Int) async throws -> [PassageSongLink] { mockLinks }
-    func createLink(songId: String, startVerseId: Int, endVerseId: Int, note: String?) async throws -> PassageSongLink {
-        PassageSongLink(id: UUID().uuidString, userId: "mock", songId: songId, passageStartVerseId: startVerseId, passageEndVerseId: endVerseId, note: note, upvoteCount: 0, createdAt: Date())
+    func createLink(songId: String, chapterId: Int, startVerseNum: Int?, endVerseNum: Int?, note: String?) async throws -> PassageSongLink {
+        PassageSongLink(id: UUID().uuidString, userId: "mock", songId: songId, chapterId: chapterId, passageStartVerseId: startVerseNum, passageEndVerseId: endVerseNum, note: note, upvoteCount: 0, createdAt: nil)
     }
     func deleteLink(id: String) async throws {}
     func upsertSong(_ song: Song) async throws -> Song { song }

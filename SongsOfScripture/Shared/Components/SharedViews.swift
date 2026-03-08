@@ -9,8 +9,7 @@ struct LoadingView: View {
         VStack(spacing: 16) {
             ProgressView()
             Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(AppTheme.subheadlineFont)                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -32,11 +31,46 @@ struct ErrorView: View {
             Label("Something went wrong", systemImage: "exclamationmark.triangle")
         } description: {
             Text(error.localizedDescription)
+                .textSelection(.enabled)
         } actions: {
-            if let retryAction {
-                Button("Try Again", action: retryAction)
-                    .buttonStyle(.borderedProminent)
+            HStack(spacing: 12) {
+                if let retryAction {
+                    Button("Try Again", action: retryAction)
+                        .buttonStyle(.borderedProminent)
+                }
+                Button("Copy Error") {
+                    UIPasteboard.general.string = error.localizedDescription
+                }
+                .buttonStyle(.bordered)
             }
         }
+    }
+}
+
+/// View modifier that presents a copyable error alert.
+struct CopyableErrorAlert: ViewModifier {
+    @Binding var error: AppError?
+    @State private var copied = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert("Error", isPresented: .init(
+                get: { error != nil },
+                set: { if !$0 { error = nil; copied = false } }
+            )) {
+                Button("Copy Error") {
+                    UIPasteboard.general.string = error?.localizedDescription ?? ""
+                    copied = true
+                }
+                Button("OK", role: .cancel) { error = nil }
+            } message: {
+                Text(error?.localizedDescription ?? "")
+            }
+    }
+}
+
+extension View {
+    func copyableErrorAlert(_ error: Binding<AppError?>) -> some View {
+        modifier(CopyableErrorAlert(error: error))
     }
 }

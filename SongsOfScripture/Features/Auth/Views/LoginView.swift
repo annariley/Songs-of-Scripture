@@ -20,62 +20,124 @@ struct LoginView: View {
     private let contextProvider = WebAuthContextProvider()
 
     var body: some View {
-        VStack(spacing: AppTheme.paddingLarge) {
-            Spacer()
+        ZStack {
+            // Soft gradient background
+            LinearGradient(
+                colors: [
+                    AppTheme.sage.opacity(0.08),
+                    AppTheme.pastelBlue.opacity(0.06),
+                    AppTheme.lavender.opacity(0.04),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
 
-            // App branding
-            VStack(spacing: 12) {
-                Image(systemName: "music.note.list")
-                    .font(.system(size: 72))
-                    .foregroundStyle(AppTheme.spotifyGreen)
+            VStack(spacing: 0) {
+                Spacer()
 
-                Text("Songs of Scripture")
-                    .font(.largeTitle.bold())
+                // App branding
+                VStack(spacing: 16) {
+                    ZStack {
+                        Circle()
+                            .fill(AppTheme.sage.opacity(0.12))
+                            .frame(width: 120, height: 120)
 
-                Text("Discover music inspired by the Bible")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            // Login button
-            if authViewModel.isLoading {
-                ProgressView("Signing in...")
-            } else {
-                Button(action: startLogin) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "music.note")
-                        Text("Continue with Spotify")
-                            .fontWeight(.semibold)
+                        Image(systemName: "text.book.closed.fill")
+                            .font(.system(size: 48))
+                            .foregroundStyle(AppTheme.sage)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(AppTheme.spotifyGreen)
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+
+                    Text("Songs of\nScripture")
+                        .font(AppTheme.displayFont)
+                        .multilineTextAlignment(.center)
+
+                    Text("Discover music inspired by the Bible")
+                        .font(AppTheme.captionFont)
+                        .foregroundStyle(AppTheme.secondaryText)
                 }
-                .accessibilityLabel("Sign in with your Spotify account")
+
+                Spacer()
+                Spacer()
+
+                // Login section
+                VStack(spacing: AppTheme.paddingMedium) {
+                    if authViewModel.isLoading {
+                        ProgressView()
+                            .tint(AppTheme.sage)
+                            .scaleEffect(1.1)
+                        Text("Connecting to Spotify...")
+                            .font(AppTheme.captionFont)
+                            .foregroundStyle(AppTheme.secondaryText)
+                    } else {
+                        // Primary: Guest access for everyone
+                        Button(action: { authViewModel.continueAsGuest() }) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "book.fill")
+                                    .font(AppTheme.bodyFont.weight(.medium))
+                                Text("Continue as Guest")
+                            }
+                            .primaryButtonStyle(color: AppTheme.sage)
+                        }
+                        .accessibilityLabel("Continue without Spotify")
+
+                        // Divider
+                        HStack {
+                            Rectangle()
+                                .fill(AppTheme.secondaryText.opacity(0.2))
+                                .frame(height: 1)
+                            Text("or")
+                                .font(AppTheme.smallCaptionFont)
+                                .foregroundStyle(AppTheme.tertiaryText)
+                            Rectangle()
+                                .fill(AppTheme.secondaryText.opacity(0.2))
+                                .frame(height: 1)
+                        }
+
+                        // Secondary: Spotify for test users
+                        Button(action: startLogin) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "music.note")
+                                    .font(AppTheme.bodyFont.weight(.medium))
+                                Text("Sign in with Spotify")
+                            }
+                            .secondaryButtonStyle(color: AppTheme.terracotta)
+                        }
+                        .accessibilityLabel("Sign in with your Spotify account")
+                    }
+
+                    if let error = authViewModel.error {
+                        VStack(spacing: 8) {
+                            Text(error.localizedDescription)
+                                .font(AppTheme.smallCaptionFont)
+                                .foregroundStyle(AppTheme.error)
+                                .multilineTextAlignment(.center)
+                                .textSelection(.enabled)
+
+                            Button {
+                                UIPasteboard.general.string = error.localizedDescription
+                            } label: {
+                                Label("Copy Error", systemImage: "doc.on.doc")
+                                    .font(AppTheme.smallCaptionFont)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(AppTheme.terracotta)
+                            .controlSize(.small)
+                        }
+                        .padding(.top, 4)
+                    }
+
+                    Text("Sign in with Spotify to search, link songs,\nand save to your library. Or browse as a guest\nto read Scripture and listen to previews.")
+                        .font(AppTheme.smallCaptionFont)
+                        .foregroundStyle(AppTheme.tertiaryText)
+                        .multilineTextAlignment(.center)
+                }
+
+                Spacer()
+                    .frame(height: AppTheme.paddingXLarge)
             }
-
-            if let error = authViewModel.error {
-                Text(error.localizedDescription)
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-                    .textSelection(.enabled)
-            }
-
-            // Disclaimer
-            Text("We'll connect to your Spotify account to help you discover and save songs.")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
-
-            Spacer()
-                .frame(height: AppTheme.paddingLarge)
+            .padding(.horizontal, AppTheme.paddingLarge)
         }
-        .padding(.horizontal, AppTheme.paddingLarge)
     }
 
     private func startLogin() {

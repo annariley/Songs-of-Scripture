@@ -12,18 +12,23 @@ struct BookListView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if viewModel.isLoading {
-                    ProgressView()
-                } else if let error = viewModel.error {
-                    ErrorView(error: error) {
-                        Task { await viewModel.loadBooks() }
+            ZStack {
+                AppTheme.screenBackground.ignoresSafeArea()
+
+                Group {
+                    if viewModel.isLoading {
+                        ProgressView().tint(AppTheme.sage)
+                    } else if let error = viewModel.error {
+                        ErrorView(error: error) {
+                            Task { await viewModel.loadBooks() }
+                        }
+                    } else {
+                        bookList
                     }
-                } else {
-                    bookList
                 }
             }
             .navigationTitle("Scripture")
+            .navigationBarTitleDisplayMode(.inline)
             .task {
                 await viewModel.loadBooks()
             }
@@ -31,24 +36,25 @@ struct BookListView: View {
     }
 
     private var bookList: some View {
-        List {
-            Section("Old Testament") {
-                ForEach(viewModel.oldTestamentBooks) { book in
-                    NavigationLink(value: Route.chapterList(bookId: book.id, bookName: book.name)) {
-                        BookRow(book: book)
-                    }
-                }
-            }
+        ScrollView {
+            VStack(spacing: AppTheme.paddingLarge) {
+                testamentSection(
+                    title: "Old Testament",
+                    icon: "tree.fill",
+                    color: AppTheme.terracotta,
+                    books: viewModel.oldTestamentBooks
+                )
 
-            Section("New Testament") {
-                ForEach(viewModel.newTestamentBooks) { book in
-                    NavigationLink(value: Route.chapterList(bookId: book.id, bookName: book.name)) {
-                        BookRow(book: book)
-                    }
-                }
+                testamentSection(
+                    title: "New Testament",
+                    icon: "fish.fill",
+                    color: AppTheme.pastelBlue,
+                    books: viewModel.newTestamentBooks
+                )
             }
+            .padding(.horizontal, AppTheme.paddingMedium)
+            .padding(.vertical, AppTheme.paddingSmall)
         }
-        .listStyle(.insetGrouped)
         .navigationDestination(for: Route.self) { route in
             switch route {
             case .chapterList(let bookId, let bookName):
@@ -60,22 +66,57 @@ struct BookListView: View {
             }
         }
     }
+
+    private func testamentSection(title: String, icon: String, color: Color, books: [BibleBook]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Section header
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(AppTheme.subheadlineFont)
+                    .foregroundStyle(color)
+                Text(title)
+                    .font(AppTheme.titleFont)
+            }
+            .padding(.horizontal, 4)
+
+            // Book grid — 2 columns
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(books) { book in
+                    NavigationLink(value: Route.chapterList(bookId: book.id, bookName: book.name)) {
+                        BookCard(book: book, accentColor: color)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
 }
 
-struct BookRow: View {
+struct BookCard: View {
     let book: BibleBook
+    let accentColor: Color
 
     var body: some View {
-        HStack {
+        HStack(spacing: 10) {
             Text(book.name)
-                .font(.body)
+                .font(AppTheme.captionFont.weight(.medium))
+                .foregroundStyle(AppTheme.primaryText)
+                .lineLimit(1)
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            Text("\(book.chapterCount) ch.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text("\(book.chapterCount)")
+                .font(AppTheme.smallCaptionFont.weight(.semibold))
+                .foregroundStyle(accentColor)
+                .frame(width: 26, height: 26)
+                .background(accentColor.opacity(0.12))
+                .clipShape(Circle())
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(AppTheme.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall))
+        .shadow(color: AppTheme.shadowLight.color, radius: AppTheme.shadowLight.radius, x: 0, y: 1)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(book.name), \(book.chapterCount) chapters")
     }

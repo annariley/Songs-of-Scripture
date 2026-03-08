@@ -12,8 +12,8 @@ struct Song: Codable, Identifiable, Sendable, Hashable {
     let previewUrl: String?
     let genres: [String]?
     let keywords: [String]?
-    let createdAt: Date?
-    let updatedAt: Date?
+    let createdAt: String?
+    let updatedAt: String?
 
     /// Formatted duration string (e.g., "3:45").
     var formattedDuration: String? {

@@ -39,20 +39,43 @@ final class PassageReaderViewModel {
         isLoading = true
         defer { isLoading = false }
 
+        // Load passage text independently — this should always succeed
         do {
-            async let passageTask = bibleRepository.getPassage(
+            passage = try await bibleRepository.getPassage(
                 bookName: bookName,
                 chapterNumber: chapterNumber,
                 chapterId: chapterId
             )
-            async let songsTask = songRepository.getSongsForChapter(chapterId: chapterId)
-            async let recsTask = recommendationService.fetchRecommendations(chapterId: chapterId, limit: 10)
-
-            passage = try await passageTask
-            linkedSongs = try await songsTask
-            recommendations = try await recsTask
         } catch {
             self.error = .api(error as? APIError ?? .serverError(error.localizedDescription))
+            return
+        }
+
+        // Load linked songs and recommendations — these may fail if no data exists yet
+        async let songsTask: () = loadLinkedSongs()
+        async let recsTask: () = loadRecommendations()
+        _ = await (songsTask, recsTask)
+    }
+
+    func reloadLinkedSongs() async {
+        await loadLinkedSongs()
+    }
+
+    private func loadLinkedSongs() async {
+        do {
+            linkedSongs = try await songRepository.getSongsForChapter(chapterId: chapterId)
+        } catch {
+            // No linked songs yet — not a critical error
+            linkedSongs = []
+        }
+    }
+
+    private func loadRecommendations() async {
+        do {
+            recommendations = try await recommendationService.fetchRecommendations(chapterId: chapterId, limit: 10)
+        } catch {
+            // No recommendations yet — not a critical error
+            recommendations = []
         }
     }
 }

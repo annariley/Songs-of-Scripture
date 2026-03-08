@@ -12,16 +12,17 @@ final class SongService: SongServiceProtocol {
         try await supabaseService.fetchSongsForChapter(chapterId: chapterId)
     }
 
-    func createLink(songId: String, startVerseId: Int, endVerseId: Int, note: String?) async throws -> PassageSongLink {
+    func createLink(songId: String, chapterId: Int, startVerseNum: Int?, endVerseNum: Int?, note: String?) async throws -> PassageSongLink {
         let link = PassageSongLink(
-            id: UUID().uuidString,
-            userId: "", // RLS will enforce the correct user_id via auth.uid()
+            id: nil,
+            userId: nil,
             songId: songId,
-            passageStartVerseId: startVerseId,
-            passageEndVerseId: endVerseId,
+            chapterId: chapterId,
+            passageStartVerseId: startVerseNum,
+            passageEndVerseId: endVerseNum,
             note: note,
-            upvoteCount: 0,
-            createdAt: Date()
+            upvoteCount: nil,
+            createdAt: nil
         )
         return try await supabaseService.createPassageSongLink(link)
     }

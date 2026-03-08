@@ -1,61 +1,82 @@
 import SwiftUI
 
-/// Reusable card displaying a song with album art, title, artist, and Spotify save button.
+/// Reusable card displaying a song with album art, title, artist, preview button, and Spotify link.
 @MainActor
 struct SongCardView: View {
     let song: Song
+    /// Whether the user has Spotify connected (shows library actions).
+    var showSpotifyActions: Bool = false
+
+    @State private var audioManager = AudioPreviewManager.shared
+
+    private var isThisPlaying: Bool {
+        audioManager.currentTrackId == song.spotifyTrackId
+    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            // Album art
-            AsyncImage(url: URL(string: song.albumArtUrl ?? "")) { image in
-                image
-                    .resizable()
-                    .scaledToFill()
-            } placeholder: {
-                RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall)
-                    .fill(Color(.tertiarySystemFill))
-                    .overlay {
-                        Image(systemName: "music.note")
-                            .foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                // Album art
+                AsyncImage(url: URL(string: song.albumArtUrl ?? "")) { image in
+                    image
+                        .resizable()
+                        .scaledToFill()
+                } placeholder: {
+                    RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall)
+                        .fill(AppTheme.pastelBlue.opacity(0.15))
+                        .overlay {
+                            Image(systemName: "music.note")
+                                .foregroundStyle(AppTheme.pastelBlue)
+                        }
+                }
+                .frame(width: 52, height: 52)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall))
+
+                // Song info
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(song.title)
+                        .font(AppTheme.bodyFont.weight(.medium))
+                        .lineLimit(1)
+
+                    Text(song.artistName)
+                        .font(AppTheme.captionFont)
+                        .foregroundStyle(AppTheme.secondaryText)
+                        .lineLimit(1)
+
+                    if let duration = song.formattedDuration {
+                        Text(duration)
+                            .font(AppTheme.smallCaptionFont)
+                            .foregroundStyle(AppTheme.tertiaryText)
                     }
-            }
-            .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall))
+                }
 
-            // Song info
-            VStack(alignment: .leading, spacing: 4) {
-                Text(song.title)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
+                Spacer()
 
-                Text(song.artistName)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // Preview play button
+                InlinePreviewButton(
+                    trackId: song.spotifyTrackId,
+                    spotifyTrackId: song.spotifyTrackId
+                )
 
-                if let duration = song.formattedDuration {
-                    Text(duration)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                // Open in Spotify
+                if let url = song.spotifyWebURL {
+                    Link(destination: url) {
+                        Image(systemName: "arrow.up.right.circle.fill")
+                            .font(AppTheme.title3Font)
+                            .foregroundStyle(AppTheme.spotifyGreen)
+                    }
+                    .accessibilityLabel("Open in Spotify")
                 }
             }
 
-            Spacer()
-
-            // Open in Spotify button
-            if let url = song.spotifyWebURL {
-                Link(destination: url) {
-                    Image(systemName: "arrow.up.right.circle")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.spotifyGreen)
-                }
-                .accessibilityLabel("Open in Spotify")
+            // Spotify embed player when this track is active
+            if isThisPlaying {
+                ExpandedPreviewPlayer(spotifyTrackId: song.spotifyTrackId)
+                    .padding(.top, 8)
             }
         }
-        .padding(AppTheme.paddingSmall)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadius))
+        .cardStyle()
+        .animation(.easeInOut(duration: 0.2), value: isThisPlaying)
         .accessibilityElement(children: .combine)
     }
 }
@@ -71,10 +92,11 @@ struct SpotifySaveButton: View {
             Group {
                 if isLoading {
                     ProgressView()
+                        .tint(AppTheme.terracotta)
                         .scaleEffect(0.7)
                 } else {
                     Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .foregroundStyle(isSaved ? AppTheme.spotifyGreen : .secondary)
+                        .foregroundStyle(isSaved ? AppTheme.terracotta : AppTheme.secondaryText)
                 }
             }
             .frame(width: 32, height: 32)

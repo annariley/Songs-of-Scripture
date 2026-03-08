@@ -16,15 +16,16 @@ final class SongRepository: SongRepositoryProtocol {
         try await songService.fetchSongsForChapter(chapterId: chapterId)
     }
 
-    func linkSongToPassage(spotifyTrack: SpotifyTrack, startVerseId: Int, endVerseId: Int, note: String?) async throws {
+    func linkSongToPassage(spotifyTrack: SpotifyTrack, chapterId: Int, note: String?) async throws {
         // 1. Upsert the song into our database
         let song = try await songService.upsertSong(spotifyTrack.toSong())
 
         // 2. Create the passage-song link
         _ = try await songService.createLink(
             songId: song.id,
-            startVerseId: startVerseId,
-            endVerseId: endVerseId,
+            chapterId: chapterId,
+            startVerseNum: nil,
+            endVerseNum: nil,
             note: note
         )
     }

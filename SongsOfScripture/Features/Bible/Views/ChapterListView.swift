@@ -11,27 +11,33 @@ struct ChapterListView: View {
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 5)
 
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(chapters) { chapter in
-                    NavigationLink(
-                        value: Route.passageReader(
-                            chapterId: chapter.id,
-                            bookName: bookName,
-                            chapterNumber: chapter.chapterNumber
-                        )
-                    ) {
-                        Text("\(chapter.chapterNumber)")
-                            .font(.title3.monospacedDigit())
-                            .frame(width: 56, height: 56)
-                            .background(Color(.tertiarySystemFill))
-                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall))
+        ZStack {
+            AppTheme.screenBackground.ignoresSafeArea()
+
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(chapters) { chapter in
+                        NavigationLink(
+                            value: Route.passageReader(
+                                chapterId: chapter.id,
+                                bookName: bookName,
+                                chapterNumber: chapter.chapterNumber
+                            )
+                        ) {
+                            Text("\(chapter.chapterNumber)")
+                                .font(AppTheme.title3Font.monospacedDigit())
+                                .frame(width: 56, height: 56)
+                                .background(AppTheme.cardBackground)
+                                .foregroundStyle(AppTheme.sage)
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.cornerRadiusSmall))
+                                .shadow(color: AppTheme.shadowLight.color, radius: 3, x: 0, y: 1)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Chapter \(chapter.chapterNumber)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Chapter \(chapter.chapterNumber)")
                 }
+                .padding()
             }
-            .padding()
         }
         .navigationTitle(bookName)
         .task {

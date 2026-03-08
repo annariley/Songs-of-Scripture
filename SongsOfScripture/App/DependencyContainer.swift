@@ -32,7 +32,16 @@ final class DependencyContainer {
 
         // Services
         supabaseService = SupabaseService(keychainService: keychainService)
-        spotifyService = SpotifyService(keychainService: keychainService)
+
+        // SpotifyService with auto-refresh: on 401, call Edge Function to get new token
+        let ks = keychainService!
+        let ss = supabaseService!
+        spotifyService = SpotifyService(keychainService: keychainService, tokenRefresher: {
+            let response = try await ss.refreshSpotifyToken()
+            try ks.saveString(response.spotifyAccessToken, for: KeychainKeys.spotifyAccessToken)
+            let newExpiry = Date().addingTimeInterval(TimeInterval(response.spotifyExpiresIn))
+            try ks.saveString(newExpiry.iso8601String, for: KeychainKeys.spotifyTokenExpiry)
+        })
         bibleService = BibleService()
         songService = SongService(supabaseService: supabaseService)
         recommendationService = RecommendationService(supabaseService: supabaseService)

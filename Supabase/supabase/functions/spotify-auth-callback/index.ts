@@ -19,15 +19,17 @@ serve(async (req) => {
     }
 
     // Step 1: Exchange authorization code for Spotify tokens
-    // Using PKCE flow: code_verifier replaces client_secret
+    // Confidential client: include both client_secret and code_verifier
     const tokenResponse = await fetch("https://accounts.spotify.com/api/token", {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Authorization": "Basic " + btoa(SPOTIFY_CLIENT_ID + ":" + SPOTIFY_CLIENT_SECRET),
+      },
       body: new URLSearchParams({
         grant_type: "authorization_code",
         code,
         redirect_uri: SPOTIFY_REDIRECT_URI,
-        client_id: SPOTIFY_CLIENT_ID,
         code_verifier,
       }),
     });

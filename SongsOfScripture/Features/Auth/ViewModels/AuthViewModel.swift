@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import AuthenticationServices
 
-/// ViewModel for authentication — manages Spotify OAuth and session state.
+/// ViewModel for authentication — manages Spotify OAuth, guest auth, and session state.
 @Observable
 @MainActor
 final class AuthViewModel {
@@ -11,6 +11,8 @@ final class AuthViewModel {
     private let keychainService: KeychainServiceProtocol
 
     var isAuthenticated = false
+    /// True only when the user has a valid Spotify access token (the 5 test users).
+    var isSpotifyConnected = false
     var currentUser: AuthUser?
     var isLoading = false
     var error: AppError?
@@ -32,18 +34,41 @@ final class AuthViewModel {
     // MARK: - Check Existing Session
 
     func checkExistingSession() async {
-        guard let _ = try? keychainService.loadString(for: KeychainKeys.supabaseAccessToken) else {
-            isAuthenticated = false
+        // Check for Spotify token → full Spotify user
+        if let _ = try? keychainService.loadString(for: KeychainKeys.spotifyAccessToken) {
+            do {
+                currentUser = try await supabaseService.getCurrentUser()
+                isAuthenticated = currentUser != nil
+                isSpotifyConnected = isAuthenticated
+                return
+            } catch {
+                // Token expired or invalid
+            }
+        }
+
+        // Check for guest session
+        if let _ = try? keychainService.loadString(for: KeychainKeys.guestSession) {
+            isAuthenticated = true
+            isSpotifyConnected = false
             return
         }
 
+        isAuthenticated = false
+        isSpotifyConnected = false
+    }
+
+    // MARK: - Guest Login
+
+    /// Sign in as a guest — no Spotify account needed.
+    /// Users can browse passages and play previews, but can't search or save to Spotify.
+    func continueAsGuest() {
         do {
-            currentUser = try await supabaseService.getCurrentUser()
-            isAuthenticated = currentUser != nil
+            try keychainService.saveString("guest", for: KeychainKeys.guestSession)
         } catch {
-            // Token expired or invalid — user needs to re-login
-            isAuthenticated = false
+            // Non-critical — still allow guest access
         }
+        isAuthenticated = true
+        isSpotifyConnected = false
     }
 
     // MARK: - Spotify Login
@@ -98,6 +123,7 @@ final class AuthViewModel {
             // Fetch user profile
             currentUser = try await supabaseService.getCurrentUser()
             isAuthenticated = true
+            isSpotifyConnected = true
         } catch {
             self.error = .auth(Self.userFriendlyMessage(from: error))
         }
@@ -212,12 +238,22 @@ final class AuthViewModel {
     // MARK: - Sign Out
 
     func signOut() async {
-        do {
-            try await supabaseService.signOut()
-        } catch {
-            // Best effort — clear local state regardless
+        if isSpotifyConnected {
+            do {
+                try await supabaseService.signOut()
+            } catch {
+                // Best effort — clear local state regardless
+            }
         }
+        // Clear all stored tokens
+        try? keychainService.delete(for: KeychainKeys.guestSession)
+        try? keychainService.delete(for: KeychainKeys.supabaseAccessToken)
+        try? keychainService.delete(for: KeychainKeys.supabaseRefreshToken)
+        try? keychainService.delete(for: KeychainKeys.spotifyAccessToken)
+        try? keychainService.delete(for: KeychainKeys.spotifyTokenExpiry)
+
         isAuthenticated = false
+        isSpotifyConnected = false
         currentUser = nil
     }
 

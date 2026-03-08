@@ -39,9 +39,23 @@ actor NetworkClient {
         }
 
         guard (200...299).contains(httpResponse.statusCode) else {
+            #if DEBUG
+            print("[NetworkClient] HTTP \(httpResponse.statusCode) for \(urlRequest.url?.absoluteString ?? "?")")
+            print("[NetworkClient] Response: \(String(data: data, encoding: .utf8) ?? "nil")")
+            #endif
+            let errorBody = String(data: data, encoding: .utf8)
+            let urlInfo = urlRequest.url?.absoluteString ?? ""
+            // Include URL in debug builds for easier troubleshooting
+            var enrichedData = data
+            #if DEBUG
+            if let body = errorBody {
+                let debug = "\(body)\n[URL: \(urlInfo)]"
+                enrichedData = debug.data(using: .utf8) ?? data
+            }
+            #endif
             throw APIError.httpError(
                 statusCode: httpResponse.statusCode,
-                data: data
+                data: enrichedData
             )
         }
 

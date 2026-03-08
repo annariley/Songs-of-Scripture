@@ -7,12 +7,17 @@ final class SpotifyService: SpotifyServiceProtocol {
     private let baseURL = "https://api.spotify.com/v1"
     private let accountsURL = "https://accounts.spotify.com"
 
+    /// Injected token refresher — calls the Supabase Edge Function.
+    private let tokenRefresher: (() async throws -> Void)?
+
     init(
         keychainService: KeychainServiceProtocol,
-        networkClient: NetworkClient = .shared
+        networkClient: NetworkClient = .shared,
+        tokenRefresher: (() async throws -> Void)? = nil
     ) {
         self.keychainService = keychainService
         self.networkClient = networkClient
+        self.tokenRefresher = tokenRefresher
     }
 
     // MARK: - Auth Headers
@@ -25,6 +30,23 @@ final class SpotifyService: SpotifyServiceProtocol {
             "Authorization": "Bearer \(token)",
             "Content-Type": "application/json"
         ]
+    }
+
+    // MARK: - Auto-Retry with Token Refresh
+
+    /// Execute a Spotify API call; on 401, refresh the token and retry once.
+    private func withAutoRefresh<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try try await operation()
+        } catch let error as APIError {
+            if case .httpError(let status, _) = error, status == 401, let refresher = tokenRefresher {
+                // Attempt token refresh
+                try await refresher()
+                // Retry with new token
+                return try await operation()
+            }
+            throw error
+        }
     }
 
     // MARK: - OAuth
@@ -47,63 +69,81 @@ final class SpotifyService: SpotifyServiceProtocol {
     // MARK: - Search
 
     func searchTracks(query: String, limit: Int = 20) async throws -> [SpotifyTrack] {
-        let endpoint = Endpoint(
-            baseURL: baseURL,
-            path: "/search",
-            queryItems: [
+        try await withAutoRefresh {
+            var queryItems = [
                 URLQueryItem(name: "q", value: query),
                 URLQueryItem(name: "type", value: "track"),
-                URLQueryItem(name: "limit", value: "\(limit)")
+                URLQueryItem(name: "market", value: "from_token"),
+                URLQueryItem(name: "offset", value: "0"),
             ]
-        )
+            if limit != 20 {
+                queryItems.append(URLQueryItem(name: "limit", value: String(limit)))
+            }
 
-        let response: SpotifySearchResponse = try await networkClient.request(
-            endpoint,
-            headers: try spotifyHeaders()
-        )
-        return response.tracks?.items ?? []
+            let endpoint = Endpoint(
+                baseURL: self.baseURL,
+                path: "/search",
+                queryItems: queryItems
+            )
+
+            let response: SpotifySearchResponse = try await self.networkClient.request(
+                endpoint,
+                headers: try self.spotifyHeaders()
+            )
+            return response.tracks?.items ?? []
+        }
     }
 
     // MARK: - Track Operations
 
     func getTrack(id: String) async throws -> SpotifyTrack {
-        let endpoint = Endpoint(baseURL: baseURL, path: "/tracks/\(id)")
-        return try await networkClient.request(endpoint, headers: try spotifyHeaders())
+        try await withAutoRefresh {
+            let endpoint = Endpoint(baseURL: self.baseURL, path: "/tracks/\(id)")
+            return try await self.networkClient.request(endpoint, headers: try self.spotifyHeaders())
+        }
     }
 
     func saveTrackToLibrary(trackId: String) async throws {
-        let endpoint = Endpoint(
-            baseURL: baseURL,
-            path: "/me/tracks",
-            method: .put,
-            body: try JSONEncoder().encode(["ids": [trackId]])
-        )
-        try await networkClient.requestVoid(endpoint, headers: try spotifyHeaders())
+        try await withAutoRefresh {
+            let endpoint = Endpoint(
+                baseURL: self.baseURL,
+                path: "/me/tracks",
+                method: .put,
+                body: try JSONEncoder().encode(["ids": [trackId]])
+            )
+            try await self.networkClient.requestVoid(endpoint, headers: try self.spotifyHeaders())
+        }
     }
 
     func removeTrackFromLibrary(trackId: String) async throws {
-        let endpoint = Endpoint(
-            baseURL: baseURL,
-            path: "/me/tracks",
-            method: .delete,
-            body: try JSONEncoder().encode(["ids": [trackId]])
-        )
-        try await networkClient.requestVoid(endpoint, headers: try spotifyHeaders())
+        try await withAutoRefresh {
+            let endpoint = Endpoint(
+                baseURL: self.baseURL,
+                path: "/me/tracks",
+                method: .delete,
+                body: try JSONEncoder().encode(["ids": [trackId]])
+            )
+            try await self.networkClient.requestVoid(endpoint, headers: try self.spotifyHeaders())
+        }
     }
 
     func checkSavedTracks(trackIds: [String]) async throws -> [Bool] {
-        let endpoint = Endpoint(
-            baseURL: baseURL,
-            path: "/me/tracks/contains",
-            queryItems: [URLQueryItem(name: "ids", value: trackIds.joined(separator: ","))]
-        )
-        return try await networkClient.request(endpoint, headers: try spotifyHeaders())
+        try await withAutoRefresh {
+            let endpoint = Endpoint(
+                baseURL: self.baseURL,
+                path: "/me/tracks/contains",
+                queryItems: [URLQueryItem(name: "ids", value: trackIds.joined(separator: ","))]
+            )
+            return try await self.networkClient.request(endpoint, headers: try self.spotifyHeaders())
+        }
     }
 
     // MARK: - User Profile
 
     func getCurrentUserProfile() async throws -> SpotifyUserProfile {
-        let endpoint = Endpoint(baseURL: baseURL, path: "/me")
-        return try await networkClient.request(endpoint, headers: try spotifyHeaders())
+        try await withAutoRefresh {
+            let endpoint = Endpoint(baseURL: self.baseURL, path: "/me")
+            return try await self.networkClient.request(endpoint, headers: try self.spotifyHeaders())
+        }
     }
 }

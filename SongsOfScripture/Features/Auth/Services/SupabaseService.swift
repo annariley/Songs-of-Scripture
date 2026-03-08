@@ -140,8 +140,8 @@ final class SupabaseService: SupabaseServiceProtocol {
             path: "/rest/v1/passage_song_links",
             queryItems: [
                 URLQueryItem(name: "select", value: "*,song:songs(*)"),
-                URLQueryItem(name: "passage_start_verse_id", value: "in.(select id from bible_verses where chapter_id=eq.\(chapterId))"),
-                URLQueryItem(name: "order", value: "upvote_count.desc")
+                URLQueryItem(name: "chapter_id", value: "eq.\(chapterId)"),
+                URLQueryItem(name: "order", value: "created_at.desc")
             ]
         )
         return try await networkClient.request(endpoint, headers: try authHeaders())
@@ -188,6 +188,7 @@ final class SupabaseService: SupabaseServiceProtocol {
             baseURL: baseURL,
             path: "/rest/v1/songs",
             method: .post,
+            queryItems: [URLQueryItem(name: "on_conflict", value: "spotify_track_id")],
             body: body
         )
 

@@ -4,7 +4,7 @@ import Foundation
 
 /// App-wide configuration. Copy Secrets.xcconfig.example to Secrets.xcconfig and fill in your values.
 enum AppConfig {
-    static let supabaseURL = "YOUR_SUPABASE_URL"
+    static let supabaseURL = "https://YOUR_PROJECT_REF.supabase.co"
     static let supabaseAnonKey = "YOUR_SUPABASE_ANON_KEY"
 
     static let spotifyClientId = "YOUR_SPOTIFY_CLIENT_ID"

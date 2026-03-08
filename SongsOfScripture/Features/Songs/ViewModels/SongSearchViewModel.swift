@@ -5,7 +5,7 @@ import Observation
 @Observable
 @MainActor
 final class SongSearchViewModel {
-    private let spotifyService: SpotifyServiceProtocol
+    private let spotifyService: SpotifyServiceProtocol?
     private let songRepository: SongRepositoryProtocol
 
     var searchQuery = ""
@@ -16,26 +16,30 @@ final class SongSearchViewModel {
     var savedSuccessfully = false
 
     let chapterId: Int
-    let startVerseId: Int
-    let endVerseId: Int
+    /// Whether the user can link songs (requires Spotify connection)
+    let canLink: Bool
 
     init(
         chapterId: Int,
-        startVerseId: Int,
-        endVerseId: Int,
-        spotifyService: SpotifyServiceProtocol,
+        initialQuery: String = "",
+        canLink: Bool = true,
+        spotifyService: SpotifyServiceProtocol?,
         songRepository: SongRepositoryProtocol
     ) {
         self.chapterId = chapterId
-        self.startVerseId = startVerseId
-        self.endVerseId = endVerseId
+        self.canLink = canLink
         self.spotifyService = spotifyService
         self.songRepository = songRepository
+        self.searchQuery = initialQuery
     }
 
     func search() async {
         let query = searchQuery.trimmed
         guard !query.isEmpty else { return }
+        guard let spotifyService else {
+            self.error = .api(.serverError("Spotify service unavailable"))
+            return
+        }
 
         isSearching = true
         defer { isSearching = false }
@@ -47,6 +51,13 @@ final class SongSearchViewModel {
         }
     }
 
+    /// Auto-search if an initial query was provided.
+    func searchIfNeeded() async {
+        if !searchQuery.isEmpty && searchResults.isEmpty {
+            await search()
+        }
+    }
+
     func linkSong(_ track: SpotifyTrack, note: String? = nil) async {
         isSaving = true
         defer { isSaving = false }
@@ -54,8 +65,7 @@ final class SongSearchViewModel {
         do {
             try await songRepository.linkSongToPassage(
                 spotifyTrack: track,
-                startVerseId: startVerseId,
-                endVerseId: endVerseId,
+                chapterId: chapterId,
                 note: note
             )
             savedSuccessfully = true
